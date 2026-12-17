@@ -1,7 +1,7 @@
 """Reset-and-fusion decision head (paper Sec. III-D).
 
-Module names match the original training code so that released checkpoints
-load with ``strict=True``.
+Module names match the original training code so that its training
+checkpoints load with ``strict=True``.
 """
 from __future__ import annotations
 
@@ -48,8 +48,8 @@ class TetherHead(nn.Module):
 
     def __init__(self, cue_channels: int = EVIDENCE_CHANNELS, width: int = 48) -> None:
         super().__init__()
-        if width % 8:
-            raise ValueError("width must be divisible by 8")
+        if width % 16:
+            raise ValueError("width must be divisible by 16 (GroupNorm(8) on width // 2)")
         self.full = nn.Sequential(
             nn.Conv2d(cue_channels, width // 2, 3, padding=1, bias=False), nn.GroupNorm(8, width // 2), nn.SiLU(inplace=True),
             _Residual(width // 2),

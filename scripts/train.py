@@ -6,7 +6,9 @@ Stereo Anywhere; SCARED-C D1/D3/D6 for training and D2 for checkpoint
 selection; non-overlapping four-frame recurrent clips; batch 4; AdamW
 (lr 2e-4, weight decay 1e-4); 12 epochs; gradient clipping 1.0; CUDA AMP.
 The first pair of every clip uses raw t-1 as memory, later pairs consume the
-preceding fused output, so each clip is one H=4 cycle.
+preceding fused output, so each clip is one H=4 cycle. As in the original
+experiments, the recurrent state during training is the unmasked convex blend;
+the hard output support of Eq. 6 is applied at inference (tether/refiner.py).
 
     python scripts/train.py --data /path/to/prepared --output runs/seed_0 --seed 0
 """

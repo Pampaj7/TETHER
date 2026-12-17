@@ -141,7 +141,8 @@ def test_metrics_identity():
     recovered, newbad = recovered_newbad(raw, valid, refined, valid, gt, support, 1.0)
     assert recovered == newbad == 0.0
     assert bad(raw, valid, gt, support, 1.0) == pytest.approx(float((~valid).float().mean()))
-    assert dtce([raw, raw, raw], [gt, gt, gt], [valid] * 3, k=1) == 0.0
+    assert dtce([raw, raw, raw], [gt, gt, gt], [valid] * 3, k=1) == (0.0, 2 * int(valid.sum()))
+    assert dtce([raw, raw], [gt, gt], [valid] * 2, k=8) == (None, 0)
 
 
 def test_disparity_to_cache_scales_displacement():
@@ -163,3 +164,16 @@ def test_clip_dataset(tmp_path):
     item = dataset[1]
     assert item["raw"].shape == (4, 1, H, W) and item["current_rgb"].shape == (4, 3, H, W)
     assert torch.equal(item["past"][1:], item["raw"][:-1])
+
+
+def test_loss_reduction_survives_float16_gates():
+    """Gate terms must not vanish when a loss region exceeds the float16 range."""
+    from tether.model import HeadOutput
+    shape = (4, 1, H, W)  # 103,680 pixels > 65,504
+    half = torch.full(shape, 0.5, dtype=torch.float16)
+    raw = torch.full(shape, 10.0)
+    gt = raw.clone()
+    memory = raw + 5.0
+    output = HeadOutput(half, half, half * half, raw)
+    loss = tether_loss(output, raw=raw, memory=memory, gt=gt, valid=torch.ones(shape, dtype=torch.bool))
+    assert float(loss["reset"]) == pytest.approx(0.5) and float(loss["fusion"]) == pytest.approx(0.5)

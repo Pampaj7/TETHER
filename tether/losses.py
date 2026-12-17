@@ -1,4 +1,4 @@
-"""Training objective (paper Sec. III-F, Eqs. 7-8)."""
+"""Training objective (paper Sec. III-F, Eqs. 8-9)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -23,7 +23,11 @@ class LossConfig:
 
 
 def _masked_mean(value: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
-    return (value * mask.to(value.dtype)).sum() / mask.sum().clamp_min(1).to(value.dtype)
+    # Reduce in float32: under AMP the gates are float16, and a pixel count above
+    # 65,504 would overflow the denominator and silently zero the term. The
+    # original research code reduced in the value dtype.
+    value, mask = value.float(), mask.float()
+    return (value * mask).sum() / mask.sum().clamp_min(1)
 
 
 def tether_loss(

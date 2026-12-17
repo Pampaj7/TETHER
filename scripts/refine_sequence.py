@@ -44,15 +44,16 @@ def main() -> None:
 
     lefts = sorted(p for p in args.left.iterdir() if p.suffix.lower() in {".png", ".jpg", ".jpeg"})
     disparities = sorted(args.disparity.glob("*.npy"))
-    if len(lefts) != len(disparities) or not lefts:
-        raise SystemExit(f"{len(lefts)} images but {len(disparities)} disparity maps")
+    if not lefts or [p.stem for p in lefts] != [p.stem for p in disparities]:
+        raise SystemExit(f"left images and disparity maps must match one-to-one by file name "
+                         f"({len(lefts)} images, {len(disparities)} maps)")
     device = torch.device(args.device)
     flow = SeaRaftFlow(args.sea_raft_root, args.sea_raft_checkpoint, device=device)
     refiner = TetherRefiner.from_checkpoint(str(args.checkpoint), flow, device=device)
     args.output.mkdir(parents=True, exist_ok=True)
 
     for left_path, disparity_path in zip(lefts, disparities):
-        image = torch.from_numpy(np.asarray(Image.open(left_path).convert("RGB"))).permute(2, 0, 1).float()
+        image = torch.from_numpy(np.array(Image.open(left_path).convert("RGB"))).permute(2, 0, 1).float()
         native = torch.from_numpy(np.load(disparity_path).astype(np.float32))
         rgb = image_to_cache(image).to(device)
         raw, valid = disparity_to_cache(native)

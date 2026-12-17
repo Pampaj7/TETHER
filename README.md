@@ -1,26 +1,95 @@
-# TETHER: Causal Plug-and-Play Refinement for Frozen Surgical Stereo Estimators
+<div align="center">
 
-**Leonardo Pampaloni, Andreas Møgelmose**
+# TETHER
+
+### Causal Plug-and-Play Refinement for Frozen Surgical Stereo Estimators
+
+**Leonardo Pampaloni · Andreas Møgelmose**
 Visual Analysis and Perception Lab, Aalborg University
 
-[Paper (arXiv, coming soon)](#citation)
+[![Paper](https://img.shields.io/badge/arXiv-coming%20soon-b31b1b.svg)](#citation)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Python](https://img.shields.io/badge/python-3.10%2B-3776AB.svg)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.3%2B-EE4C2C.svg)
 
-![TETHER overview](assets/architecture.png)
+<img src="assets/tether_preview.gif" width="820" alt="TETHER on a DRENDS recording: input, frozen estimator, refined output and the change TETHER makes">
 
-TETHER is a 154,874-parameter causal refiner that is trained once and attached,
-unchanged, to any frozen stereo estimator. It reads only the estimator's
-disparity and validity, together with frozen SEA-RAFT optical flow between the
-current and the previous left image, and predicts a per-pixel weight that
-mixes the current estimate with motion-aligned memory. The refined disparity
-always lies between the two, and equals the raw estimate wherever the memory
-is not valid. It uses no estimator internals and no future frames, so it runs
-online, one frame at a time.
+*One frozen stereo network, before and after TETHER, on an out-of-domain DRENDS recording.*
 
-The released model was trained on predictions from S²M²-S, RAFT-Stereo and
-Stereo Anywhere. It improves mean EPE for all five evaluated estimators,
-including CREStereo and Fast-FoundationStereo, which were never used for
-training or model selection, on SCARED-C development (D2), held-out (D7) and
-out-of-domain DRENDS data.
+</div>
+
+---
+
+Stereo networks used in robot-assisted endoscopy predict every frame on its own,
+so their depth flickers under specularities, weak texture, deforming tissue,
+tool occlusion and camera motion. Video-stereo methods fix this by building
+temporal reasoning *into* one specific network.
+
+**TETHER does the opposite.** It is a 154,874-parameter refiner that is trained
+once and attached, unchanged, to *any* frozen stereo estimator. It sees only
+the estimator's disparity and validity, never its features, and never a future
+frame, so it runs online, one frame at a time.
+
+<p align="center">
+  <img src="assets/interface.png" width="760" alt="TETHER attaches to a frozen stereo estimator and uses only causal motion-aligned history">
+</p>
+
+## Highlights
+
+- **One checkpoint, any estimator.** Trained on S²M²-S, RAFT-Stereo and Stereo
+  Anywhere, it improves mean EPE for **all 5** evaluated estimators, including
+  CREStereo and Fast-FoundationStereo, which it never saw during training or
+  model selection: **15 / 15** estimator × evaluation-regime combinations.
+- **Out of domain without adaptation.** On DRENDS, used only for evaluation,
+  disparity EPE, Bad3, depth MAE and depth RMSE improve in **all 25**
+  recording × estimator combinations.
+- **More than smoothing.** With alignment, recurrence and support held fixed,
+  TETHER cuts EPE by **3.69%**; the best constant-weight blend reaches 0.59% and
+  turns **3.4×** more correct pixels into errors.
+- **Safe by construction.** The output always lies between the current estimate
+  and motion-aligned memory, equals the raw estimate wherever memory is not
+  valid, and memory is re-anchored to the raw estimate every four frames.
+
+## How it works
+
+![TETHER architecture](assets/architecture.png)
+
+1. **Causal motion alignment.** Frozen SEA-RAFT flow between the previous and
+   current left image warps the recurrent disparity memory into the current
+   view, with forward–backward consistency and warp support.
+2. **Shared external evidence.** The same deterministic 38-channel tensor for
+   every estimator: 25 local disparity correlations plus the raw estimate,
+   aligned memory, their residuals, motion, validity and RGB.
+3. **Reset-and-fusion head.** Two gates, `r` (full resolution) and `f`
+   (quarter resolution), give a per-pixel weight `w = r · f ∈ [0, 1]`.
+4. **Convex fusion.** `d = (1 − w) · d_raw + w · memory` on valid support,
+   `d = d_raw` elsewhere. The result becomes next frame's memory, and every
+   fourth step the memory is re-anchored to the previous raw disparity.
+
+## Results
+
+Mean disparity EPE (cache-grid pixels) for the frozen seed-0 checkpoint, raw → **TETHER**.
+`*` marks estimators never used for training or model selection.
+
+| Estimator | SCARED-C D2 | SCARED-C D7 (held out) | DRENDS (out of domain) | DRENDS depth MAE [mm] |
+| --- | --- | --- | --- | --- |
+| S²M²-S | 0.270 → **0.266** | 0.518 → **0.499** | 1.348 → **1.281** | 14.8 → **14.3** |
+| RAFT-Stereo | 0.269 → **0.262** | 0.467 → **0.430** | 1.312 → **1.237** | 14.8 → **14.1** |
+| Stereo Anywhere | 0.302 → **0.278** | 0.477 → **0.441** | 1.369 → **1.283** | 15.2 → **14.5** |
+| CREStereo* | 0.267 → **0.258** | 0.516 → **0.491** | 1.303 → **1.230** | 14.5 → **13.9** |
+| Fast-FoundationStereo* | 0.272 → **0.266** | 0.482 → **0.464** | 1.284 → **1.223** | 14.3 → **13.8** |
+
+Every cell improves at all three training seeds, for both EPE and Bad1.
+
+<p align="center">
+  <img src="assets/drends_qualitative.png" width="900" alt="Depth error of five stereo estimators before and after TETHER on a DRENDS frame">
+  <br><em>Depth error against the ToF reference on an out-of-domain DRENDS frame, before and after TETHER, for all five estimators.</em>
+</p>
+
+<p align="center">
+  <img src="assets/intervention.png" width="520" alt="TETHER fusion weight and error change on median, upper-quartile and worst frames">
+  <br><em>Where TETHER leans on memory (<code>w</code>) and what it changes (blue = better) on median, upper-quartile and worst development frames. <code>w</code> measures reliance on memory, not confidence.</em>
+</p>
 
 ## Installation
 
@@ -36,16 +105,15 @@ git clone https://github.com/princeton-vl/SEA-RAFT.git third_party/SEA-RAFT
 TETHER uses the SEA-RAFT `Tartan-C-T-TSKH-spring540x960-S` weights with 4
 iterations. `SeaRaftFlow` downloads them from the Hugging Face hub
 (`MemorySlices/Tartan-C-T-TSKH-spring540x960-S`) unless you pass a local
-`.pth`. Building SEA-RAFT also fetches the torchvision ImageNet ResNet-18
-weights once.
-
-Run the CPU tests with `pytest`.
+`.pth`; building SEA-RAFT also fetches the torchvision ImageNet ResNet-18
+weights once. Run the CPU tests with `pytest`.
 
 ## Trained weights
 
-Pretrained weights are not included in this release. Train a model with
-[`scripts/train.py`](#training) and export it with
-`scripts/export_checkpoint.py`; the examples below call the result
+The original pretrained TETHER checkpoints are unavailable, so no weights are
+included. This repository provides a reimplementation of the method and its
+training recipe. Train a model with [`scripts/train.py`](#training) and export
+it with `scripts/export_checkpoint.py`; the examples below call the result
 `tether.pt`. The exported head has 38 evidence channels, 154,874 parameters
 and uses H = 4.
 
@@ -53,10 +121,9 @@ and uses H = 4.
 
 TETHER works on a 144 × 180 (H × W) *cache grid*. Disparity is expressed in
 cache-grid pixels: native disparity is area-resized after zeroing invalid
-values and multiplied by `180 / native_width`.
+values and multiplied by `180 / native_width`. RGB is 8-bit, in `[0, 255]`.
 
 ```python
-import torch
 from tether import TetherRefiner, disparity_to_cache, image_to_cache
 from tether.flow import SeaRaftFlow
 
@@ -72,13 +139,10 @@ for left, disparity in stream:                    # left: [3,H,W] in [0,255]; di
     out.temporal_weight                           # w_t (reliance on memory, not a confidence)
 ```
 
-The first frame of a sequence is returned unchanged. Every fourth step the
-memory is re-anchored to the previous raw disparity (`H = 4`), which stops
-refinement errors from propagating.
-
-Any callable `flow(target_rgb, source_rgb) -> [B, 2, H, W]` that returns
-target-to-source flow can replace SEA-RAFT, but the released head was trained
-with SEA-RAFT flow.
+The first frame of a sequence is returned unchanged. Any callable
+`flow(target_rgb, source_rgb) -> [B, 2, H, W]` returning target-to-source flow
+can replace SEA-RAFT, but the head evaluated in the paper was trained with
+SEA-RAFT flow.
 
 ### Command line
 
@@ -89,8 +153,9 @@ python scripts/refine_sequence.py \
     --output video/refined --native
 ```
 
-`video/disparity` holds one `.npy` per frame with the estimator's positive
-left-view disparity in native pixels; non-positive or NaN values are invalid.
+`video/disparity` holds one `.npy` per frame, with the same file names as the
+left images, containing the estimator's positive left-view disparity in
+native pixels; non-positive or NaN values are invalid.
 
 ## Training and evaluation
 
@@ -106,22 +171,22 @@ the cache-grid files.
 
 `splits/scared_c.json` lists the sequences used in the paper: D1, D3 and D6
 for training (8,616 frames), D2 for checkpoint selection (4,249 frames) and D7
-as the held-out split. Two sequences that failed an estimator-independent
-photometric gate are excluded.
+as the held-out split.
 
 ### Training
 
 ```bash
 python scripts/train.py --data /path/to/prepared --output runs/seed_0 --seed 0 \
     --sea-raft-root third_party/SEA-RAFT
-python scripts/export_checkpoint.py runs/seed_0/best_validation.pt tether.pt --seed 0
+python scripts/export_checkpoint.py runs/seed_0/best_validation.pt tether.pt
 ```
 
-The defaults are the paper recipe: non-overlapping four-frame recurrent clips,
-batch size 4, AdamW with learning rate 2e-4 and weight decay 1e-4, 12 epochs,
-gradient clipping at 1.0, CUDA mixed precision, and selection by fused EPE on
-D2. The loss is a Huber disparity term plus decision losses on the reset and
-fusion gates, with thresholds of 5 and 1 native pixels.
+The defaults are the paper recipe: non-overlapping clips of four consecutive
+causal pairs (one H = 4 cycle), batch size 4, AdamW with learning rate 2e-4 and
+weight decay 1e-4, 12 epochs, gradient clipping at 1.0, CUDA mixed precision,
+and selection by fused EPE on D2. The loss is a Huber disparity term plus
+decision losses on the reset and fusion gates, with thresholds of 5 and 1
+native pixels.
 
 ### Evaluation
 
@@ -131,11 +196,33 @@ python scripts/evaluate.py --data /path/to/prepared --checkpoint tether.pt \
     dataset_7_keyframe_3 dataset_7_keyframe_4
 ```
 
-It reports EPE, Bad1, Bad3, Recovered1/NewBad1 and DTCE at k = 1, 2, 4, 8, raw
-and refined, on the ground-truth support (coverage > 0.5), charging invalid
-predictions 1,000 cache-grid pixels. The paper additionally restricts SCARED-C
-to estimator-specific paired temporal supports, so these numbers can differ
-slightly from Table I.
+It reports EPE, Bad1, Bad3 and Recovered1/NewBad1 on the ground-truth support
+(coverage > 0.5), charging invalid predictions 1,000 cache-grid pixels, and
+DTCE at k = 1, 2, 4, 8 on pixels where the ground truth and the raw estimate
+are valid in both frames (no penalty; `null` when no pair is available).
+
+This is a simplified disparity protocol. Its results are not directly
+comparable to Table I of the paper and may differ substantially depending on
+prediction validity and evaluation support: the paper uses estimator-specific
+paired supports on SCARED-C, and its depth MAE/RMSE, DRENDS temporal protocol
+and world-frame accumulation are not part of this script.
+
+## Faithfulness to the original experiments
+
+This repository is a cleaned-up release of the research code. On random
+inputs, its evidence tensor, head, loss and H = 4 recurrence match the original
+implementation exactly. Three behaviours of the original training are worth
+knowing:
+
+- **Training recurrence.** As in the original experiments, the recurrent state
+  during training is the convex blend *before* the output support mask; the
+  mask is applied at inference (`tether/refiner.py`).
+- **Aligned validity.** The aligned-validity evidence channel is the sampled
+  history validity intersected with warp support and current raw validity.
+- **Mixed-precision loss.** The original code averaged the gate losses in the
+  gates' dtype; under CUDA AMP a loss region larger than 65,504 pixels could
+  overflow the float16 denominator and zero that term. This release reduces in
+  float32, so retrained models optimise the objective exactly as written.
 
 ## Code map
 
@@ -149,10 +236,6 @@ slightly from Table I.
 | `tether/losses.py` | training objective |
 | `tether/metrics.py` | EPE, Bad*q*, Recovered/NewBad, DTCE |
 | `tether/grid.py`, `tether/data.py` | cache-grid conversion, prepared data and training clips |
-
-This repository is a cleaned-up release of the research code. The evidence,
-head, loss and recurrence were checked against the original implementation on
-random inputs and match it exactly.
 
 ## Citation
 
@@ -170,7 +253,9 @@ random inputs and match it exactly.
 TETHER builds on ideas from [CODD](https://github.com/facebookresearch/CODD)
 (reset-and-fusion gating) and the alignment convention of
 [BiDAStabilizer](https://github.com/TomTomTommi/bidavideo), and uses
-[SEA-RAFT](https://github.com/princeton-vl/SEA-RAFT) for optical flow.
+[SEA-RAFT](https://github.com/princeton-vl/SEA-RAFT) for optical flow. The
+images in this README are figures from the paper, built on SCARED and DRENDS
+frames.
 
 ## License
 

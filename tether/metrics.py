@@ -36,12 +36,16 @@ def recovered_newbad(raw, raw_valid, refined, refined_valid, gt, support, thresh
     return float((~raw_good & refined_good).float().mean()), float((raw_good & ~refined_good).float().mean())
 
 
-def dtce(predictions: list[torch.Tensor], gts: list[torch.Tensor], supports: list[torch.Tensor], k: int = 4) -> float:
-    """Grid-based temporal change error (Eq. 9) at separation ``k``.
+def dtce(predictions: list[torch.Tensor], gts: list[torch.Tensor], supports: list[torch.Tensor],
+         k: int = 4) -> tuple[float | None, int]:
+    """Grid-based temporal change error (Eq. 10) at separation ``k``.
 
     Compares ``z_{t+k} - z_t`` with the ground-truth change at the same grid
     locations, without motion alignment, over pixels valid in both frames.
     Frames must be consecutive (original frame identifiers ``t`` and ``t+k``).
+    No invalid-prediction penalty is applied: ``supports`` should already
+    exclude invalid predictions. Returns ``(value, pixel_count)``, with
+    ``value=None`` when no pixel pair is available.
     """
     total, count = 0.0, 0
     for t in range(len(predictions) - k):
@@ -49,7 +53,7 @@ def dtce(predictions: list[torch.Tensor], gts: list[torch.Tensor], supports: lis
         change = (predictions[t + k] - predictions[t]) - (gts[t + k] - gts[t])
         total += float(change.abs()[mask].sum())
         count += int(mask.sum())
-    return total / max(count, 1)
+    return (total / count if count else None), count
 
 
 __all__ = ["INVALID_PENALTY_PX", "bad", "dtce", "epe", "recovered_newbad"]

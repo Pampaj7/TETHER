@@ -30,7 +30,9 @@ from tether.grid import CACHE_HEIGHT, CACHE_WIDTH, disparity_to_cache, image_to_
 def gt_to_cache(disparity: np.ndarray, valid: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Validity-weighted area resize of native GT; returns cache disparity and coverage."""
     d = torch.from_numpy(disparity.astype(np.float32))[None, None]
-    v = torch.from_numpy(valid.astype(np.float32))[None, None]
+    valid_b = torch.from_numpy(valid.astype(bool))[None, None] & torch.isfinite(d)
+    d = torch.where(valid_b, d, torch.zeros_like(d))  # 0 * NaN would still be NaN
+    v = valid_b.float()
     size = (CACHE_HEIGHT, CACHE_WIDTH)
     coverage = F.interpolate(v, size=size, mode="area")
     cache = F.interpolate(d * v, size=size, mode="area") / coverage.clamp_min(1e-6)

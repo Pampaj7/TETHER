@@ -3,7 +3,7 @@
 ``TetherRefiner.step`` consumes one frame at a time: the current left image
 and the frozen estimator's disparity and validity. It never sees estimator
 internals or future frames. The cache holds the previous left image, raw
-disparity and validity, the recurrent memory and its age (paper Eqs. 1-6).
+disparity and validity, the recurrent memory and its age (paper Eqs. 1-7).
 """
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ class TetherRefiner:
         ``flow(target_rgb, source_rgb)`` returning target-to-source optical
         flow on the cache grid, e.g. :class:`tether.flow.SeaRaftFlow`.
     horizon:
-        Re-anchoring horizon ``H``; the released model uses ``H = 4``.
+        Re-anchoring horizon ``H``; the paper uses ``H = 4``.
     """
 
     def __init__(self, head: TetherHead, flow: FlowFn, *, horizon: int = DEFAULT_HORIZON) -> None:

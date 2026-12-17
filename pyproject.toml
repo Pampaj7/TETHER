@@ -10,7 +10,7 @@ readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Leonardo Pampaloni" }, { name = "Andreas Møgelmose" }]
 requires-python = ">=3.10"
-dependencies = ["torch>=2.1", "numpy", "pillow"]
+dependencies = ["torch>=2.3", "numpy", "pillow"]
 
 [project.optional-dependencies]
 flow = ["huggingface_hub", "safetensors", "torchvision", "scipy", "opencv-python"]

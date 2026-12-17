@@ -4,11 +4,12 @@
 For every estimator and sequence the refiner runs causally from the first
 frame with H=4. Metrics are computed on the GT support (coverage > 0.5);
 invalid predictions are charged 1,000 cache-grid pixels. Reported: EPE, Bad1,
-Bad3, Recovered1/NewBad1 and DTCE (k = 1, 2, 4, 8), raw and refined.
+Bad3 and Recovered1/NewBad1 on the GT support, and DTCE (k = 1, 2, 4, 8) on
+pixels where GT and the raw estimate are valid in both frames, raw and refined.
 
-This is a simplified version of the paper protocol: the paper additionally
-restricts SCARED-C to estimator-specific paired temporal supports, so numbers
-can differ slightly from Table I.
+This is a simplified disparity protocol, not the paper's: SCARED-C there uses
+estimator-specific paired supports, so results are not directly comparable to
+Table I and may differ substantially.
 
     python scripts/evaluate.py --data /path/to/prepared --checkpoint tether.pt \
         --sea-raft-root third_party/SEA-RAFT --sequences dataset_7_keyframe_1 ...
@@ -81,8 +82,8 @@ def main() -> None:
                    "recovered1": recovered, "newbad1": newbad}
             dtce_support = [s & v for s, v in zip(supports, raw_valids)]
             for k in (1, 2, 4, 8):
-                row[f"raw_dtce_k{k}"] = dtce(raws, gts, dtce_support, k)
-                row[f"refined_dtce_k{k}"] = dtce(refined, gts, dtce_support, k)
+                row[f"raw_dtce_k{k}"], row[f"dtce_pixels_k{k}"] = dtce(raws, gts, dtce_support, k)
+                row[f"refined_dtce_k{k}"], _ = dtce(refined, gts, dtce_support, k)
             results.append(row)
             print(json.dumps(row), flush=True)
     if args.output:

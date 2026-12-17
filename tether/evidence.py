@@ -60,8 +60,7 @@ def build_evidence(
 ) -> torch.Tensor:
     """Return the ``[B, 38, H, W]`` evidence tensor.
 
-    Disparities are in cache-grid pixels. RGB may be in ``[0, 1]`` or
-    ``[0, 255]``; values above 1.5 are treated as 8-bit.
+    Disparities are in cache-grid pixels; RGB is 8-bit, in ``[0, 255]``.
     """
     height, width = raw.shape[-2:]
     quarter = (height // 4, width // 4)
@@ -78,7 +77,9 @@ def build_evidence(
         warp_support.float(),
         aligned_valid.float(),
     ), dim=1)
-    image = current_rgb.float() / (255.0 if current_rgb.detach().amax() > 1.5 else 1.0)
+    # The original code divided by 255 only if the batch maximum exceeded 1.5;
+    # for 8-bit input that is identical except for an all-black batch.
+    image = current_rgb.float() / 255.0
     values = torch.cat((
         low, raw.clamp(0, 64) / 64, aligned_memory.clamp(0, 64) / 64,
         residual, residual.abs(), motion, image * 2.0 - 1.0,
