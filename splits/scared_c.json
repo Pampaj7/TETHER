@@ -1,0 +1,14 @@
+{
+  "description": "SCARED-C splits used in the paper. Sequences are SCARED dataset/keyframe pairs; D4 and D5 are excluded by SCARED-C, and two further sequences failed the estimator-independent photometric gate.",
+  "train": [
+    "dataset_1_keyframe_2", "dataset_1_keyframe_3",
+    "dataset_3_keyframe_1", "dataset_3_keyframe_2", "dataset_3_keyframe_3", "dataset_3_keyframe_4",
+    "dataset_6_keyframe_1", "dataset_6_keyframe_2", "dataset_6_keyframe_3", "dataset_6_keyframe_4"
+  ],
+  "development": ["dataset_2_keyframe_2", "dataset_2_keyframe_3", "dataset_2_keyframe_4"],
+  "held_out": ["dataset_7_keyframe_1", "dataset_7_keyframe_2", "dataset_7_keyframe_3", "dataset_7_keyframe_4"],
+  "training_estimators": ["S2M2-S", "RAFT-Stereo", "StereoAnywhere"],
+  "evaluation_estimators": ["S2M2-S", "RAFT-Stereo", "StereoAnywhere", "CREStereo", "Fast-FoundationStereo"],
+  "cache_grid": {"height": 144, "width": 180, "native_width": 1280},
+  "frames": {"train": 8616, "train_causal_pairs_per_estimator": 8606, "development": 4249}
+}

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tether"
+version = "1.0.0"
+description = "TETHER: causal plug-and-play refinement for frozen surgical stereo estimators"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Leonardo Pampaloni" }, { name = "Andreas Møgelmose" }]
+requires-python = ">=3.10"
+dependencies = ["torch>=2.1", "numpy", "pillow"]
+
+[project.optional-dependencies]
+flow = ["huggingface_hub", "safetensors", "torchvision", "scipy", "opencv-python"]
+test = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["tether*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

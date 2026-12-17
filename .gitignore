@@ -1,0 +1,10 @@
+__pycache__/
+*.py[co]
+*.egg-info/
+.pytest_cache/
+.DS_Store
+third_party/
+runs/
+*.pt
+*.pth
+*.npy
