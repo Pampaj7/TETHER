@@ -11,7 +11,7 @@ Writes refined cache-grid disparity (``[144, 180]`` float32, cache-grid pixels)
 and, with ``--native``, a bilinear upsample in native pixels.
 
     python scripts/refine_sequence.py --left left/ --disparity disparity/ \
-        --checkpoint tether_seed0.pt --sea-raft-root third_party/SEA-RAFT --output refined/
+        --checkpoint tether.pt --sea-raft-root third_party/SEA-RAFT --output refined/
 """
 from __future__ import annotations
 

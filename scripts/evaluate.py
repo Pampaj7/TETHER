@@ -10,7 +10,7 @@ This is a simplified version of the paper protocol: the paper additionally
 restricts SCARED-C to estimator-specific paired temporal supports, so numbers
 can differ slightly from Table I.
 
-    python scripts/evaluate.py --data /path/to/prepared --checkpoint tether_seed0.pt \
+    python scripts/evaluate.py --data /path/to/prepared --checkpoint tether.pt \
         --sea-raft-root third_party/SEA-RAFT --sequences dataset_7_keyframe_1 ...
 """
 from __future__ import annotations

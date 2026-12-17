@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Strip a training checkpoint down to the released format and print its SHA-256.
 
-    python scripts/export_checkpoint.py best_validation.pt tether_seed0.pt --seed 0
+    python scripts/export_checkpoint.py best_validation.pt tether.pt --seed 0
 
 The output keeps only the head weights and the metadata needed for inference
 (``cue_channels``, ``horizon``) and refuses anything that is not the

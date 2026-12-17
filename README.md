@@ -3,7 +3,7 @@
 **Leonardo Pampaloni, Andreas Møgelmose**
 Visual Analysis and Perception Lab, Aalborg University
 
-[Paper (arXiv, coming soon)](#citation) · [Checkpoint](#checkpoint)
+[Paper (arXiv, coming soon)](#citation)
 
 ![TETHER overview](assets/architecture.png)
 
@@ -41,15 +41,13 @@ weights once.
 
 Run the CPU tests with `pytest`.
 
-## Checkpoint
+## Trained weights
 
-| File | Seed | Evidence | Parameters | Horizon |
-| --- | --- | --- | --- | --- |
-| `tether_seed0.pt` | 0 | 38 channels | 154,874 | H = 4 |
-
-The checkpoint will be attached to the
-[v1.0 release](https://github.com/Pampaj7/TETHER/releases). It is the
-prespecified seed-0 model reported in Table I of the paper (not the best seed).
+Pretrained weights are not included in this release. Train a model with
+[`scripts/train.py`](#training) and export it with
+`scripts/export_checkpoint.py`; the examples below call the result
+`tether.pt`. The exported head has 38 evidence channels, 154,874 parameters
+and uses H = 4.
 
 ## Usage
 
@@ -63,7 +61,7 @@ from tether import TetherRefiner, disparity_to_cache, image_to_cache
 from tether.flow import SeaRaftFlow
 
 flow = SeaRaftFlow("third_party/SEA-RAFT", device="cuda")
-refiner = TetherRefiner.from_checkpoint("tether_seed0.pt", flow, device="cuda")
+refiner = TetherRefiner.from_checkpoint("tether.pt", flow, device="cuda")
 
 refiner.reset()                                   # at the start of every video
 for left, disparity in stream:                    # left: [3,H,W] in [0,255]; disparity: [H,W] native px
@@ -87,7 +85,7 @@ with SEA-RAFT flow.
 ```bash
 python scripts/refine_sequence.py \
     --left video/left --disparity video/disparity \
-    --checkpoint tether_seed0.pt --sea-raft-root third_party/SEA-RAFT \
+    --checkpoint tether.pt --sea-raft-root third_party/SEA-RAFT \
     --output video/refined --native
 ```
 
@@ -116,7 +114,7 @@ photometric gate are excluded.
 ```bash
 python scripts/train.py --data /path/to/prepared --output runs/seed_0 --seed 0 \
     --sea-raft-root third_party/SEA-RAFT
-python scripts/export_checkpoint.py runs/seed_0/best_validation.pt tether_seed0.pt --seed 0
+python scripts/export_checkpoint.py runs/seed_0/best_validation.pt tether.pt --seed 0
 ```
 
 The defaults are the paper recipe: non-overlapping four-frame recurrent clips,
@@ -128,7 +126,7 @@ fusion gates, with thresholds of 5 and 1 native pixels.
 ### Evaluation
 
 ```bash
-python scripts/evaluate.py --data /path/to/prepared --checkpoint tether_seed0.pt \
+python scripts/evaluate.py --data /path/to/prepared --checkpoint tether.pt \
     --sea-raft-root third_party/SEA-RAFT --sequences dataset_7_keyframe_1 dataset_7_keyframe_2 \
     dataset_7_keyframe_3 dataset_7_keyframe_4
 ```
