@@ -46,7 +46,7 @@ frame, so it runs online, one frame at a time.
 - **More than smoothing.** With alignment, recurrence and support held fixed,
   TETHER cuts EPE by **3.69%**; the best constant-weight blend reaches 0.59% and
   turns **3.4×** more correct pixels into errors.
-- **Safe by construction.** The output always lies between the current estimate
+- **Bounded by construction.** The output always lies between the current estimate
   and motion-aligned memory, equals the raw estimate wherever memory is not
   valid, and memory is re-anchored to the raw estimate every four frames.
 
@@ -210,8 +210,9 @@ and world-frame accumulation are not part of this script.
 ## Faithfulness to the original experiments
 
 This repository is a cleaned-up release of the research code. On random
-inputs, its evidence tensor, head, loss and H = 4 recurrence match the original
-implementation exactly. Three behaviours of the original training are worth
+float32 inputs, its evidence tensor, head, loss and H = 4 recurrence match the
+original implementation exactly (the loss differs only in the float16 case
+described below). Three behaviours of the original training are worth
 knowing:
 
 - **Training recurrence.** As in the original experiments, the recurrent state
@@ -253,9 +254,13 @@ knowing:
 TETHER builds on ideas from [CODD](https://github.com/facebookresearch/CODD)
 (reset-and-fusion gating) and the alignment convention of
 [BiDAStabilizer](https://github.com/TomTomTommi/bidavideo), and uses
-[SEA-RAFT](https://github.com/princeton-vl/SEA-RAFT) for optical flow. The
-images in this README are figures from the paper, built on SCARED and DRENDS
-frames.
+[SEA-RAFT](https://github.com/princeton-vl/SEA-RAFT) for optical flow.
+
+The preview animation and the DRENDS qualitative figure are adapted from
+[DRENDS](https://zenodo.org/records/17598453) (Loza *et al.*), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); disparity
+predictions, refinement and visualisations were added by the authors. The
+intervention figure uses SCARED frames.
 
 ## License
 
